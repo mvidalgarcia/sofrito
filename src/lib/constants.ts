@@ -10,8 +10,13 @@ export const MAX_INGREDIENTS = 30;
 export const MAX_INGREDIENT_LENGTH = 100;
 export const DEFAULT_MODEL = "openai/gpt-oss-120b";
 export const MAX_RETRIES = 3;
-export const NAME_SEARCH_MAX_TOKENS = 2048;
-export const INGREDIENT_SEARCH_MAX_TOKENS = 4096;
+/**
+ * Output token limits. gpt-oss reasons before answering and the reasoning counts
+ * toward these, so they leave room for detailed steps; a reply cut off at the
+ * limit fails strict JSON validation.
+ */
+export const NAME_SEARCH_MAX_TOKENS = 4096;
+export const INGREDIENT_SEARCH_MAX_TOKENS = 8192;
 export const LLM_TEMPERATURE = 0.7;
 export const DEFAULT_LLM_BASE_URL = "https://api.groq.com/openai/v1";
 export const COPY_FEEDBACK_DURATION_MS = 2000;
