@@ -100,19 +100,25 @@ the Preview deployment's Neon branch). A failed migration fails the build. Local
 
 ### Supported LLM Providers
 
+Recipe search requires an OpenAI-compatible API and a model that supports **strict structured
+outputs** (`response_format: { type: "json_schema", json_schema: { strict: true } }`). The app
+sends the recipe JSON Schema with every request and does not fall back to plain-text JSON, so
+models without strict `json_schema` support are not supported: recipe search returns an error
+naming the provider's rejection.
+
 | Provider       | baseURL                          | Model                 | Notes                                  |
 | -------------- | -------------------------------- | --------------------- | -------------------------------------- |
 | Groq (default) | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` | Free tier, get key at console.groq.com |
-| MiniMax        | `https://api.minimax.io/v1`      | `MiniMax-M2.5`        | Requires account                       |
-| Hypereal       | `https://hypereal.tech/api/v1`   | `minimax-m2.5`        | 35 free credits                        |
 | OpenAI         | `https://api.openai.com/v1`      | `gpt-4o-mini`         | Paid                                   |
-| Anthropic      | `https://api.anthropic.com`      | `claude-3-haiku`      | Paid                                   |
+
+To use another provider or model, check that it lists strict `json_schema` support (for Groq, see
+[Structured Outputs](https://console.groq.com/docs/structured-outputs)).
 
 ## Tech Stack
 
 - **Framework**: Next.js 16
 - **Styling**: Tailwind CSS
-- **LLM**: Any OpenAI-compatible API
+- **LLM**: OpenAI-compatible API with strict structured outputs (`json_schema`)
 - **Database**: Neon Postgres with Drizzle ORM
 
 ## License

@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { parseRecipeListReply, parseRecipeReply, toStrictJsonSchema } from "@/lib/llm-recipe";
+import OpenAI from "openai";
+import {
+  isRejectedRequest,
+  parseRecipeListReply,
+  parseRecipeReply,
+  toStrictJsonSchema,
+} from "@/lib/llm-recipe";
 import { createSavedRecipeSchema, llmRecipeListSchema } from "@/lib/recipe-validation";
 
 const validRecipe = {
@@ -107,4 +113,25 @@ test.describe("recipe search request validation", () => {
       expect((await response.json()).error).toBeTruthy();
     });
   }
+});
+
+test.describe("provider rejections", () => {
+  const badRequest = (code: string | undefined) =>
+    new OpenAI.BadRequestError(400, { code, message: "rejected" }, "rejected", new Headers());
+
+  test("a 400 such as unsupported json_schema is not retried", () => {
+    expect(isRejectedRequest(badRequest("invalid_request_error"))).toBe(true);
+    expect(isRejectedRequest(badRequest(undefined))).toBe(true);
+  });
+
+  test("Groq json_validate_failed is retried", () => {
+    expect(isRejectedRequest(badRequest("json_validate_failed"))).toBe(false);
+  });
+
+  test("other errors are retried", () => {
+    expect(isRejectedRequest(new Error("network down"))).toBe(false);
+    expect(
+      isRejectedRequest(new OpenAI.InternalServerError(500, undefined, "boom", new Headers())),
+    ).toBe(false);
+  });
 });

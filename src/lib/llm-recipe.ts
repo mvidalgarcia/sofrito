@@ -128,6 +128,17 @@ export function parseRecipeListReply(
   return { ok: true, value: recipes.slice(0, limit) };
 }
 
+/**
+ * True for a 400 that retrying can't fix, such as a model or provider that
+ * doesn't support strict json_schema. Groq's `json_validate_failed` is also a
+ * 400, but it means this particular reply broke the schema, so it is retried.
+ */
+export function isRejectedRequest(
+  err: unknown,
+): err is InstanceType<typeof OpenAI.BadRequestError> {
+  return err instanceof OpenAI.BadRequestError && err.code !== "json_validate_failed";
+}
+
 function getClient() {
   const apiKey = process.env.LLM_API_KEY;
   if (!apiKey) {
@@ -189,6 +200,15 @@ async function generateStructured<T>(options: {
       if (err instanceof OpenAI.AuthenticationError) {
         throw new LlmRecipeError(
           "API not configured. Please add LLM_API_KEY in Vercel settings.",
+          500,
+        );
+      }
+      // A rejected request (e.g. a model without strict json_schema support)
+      // gets the same rejection on every retry, so fail now with a clear error.
+      if (isRejectedRequest(err)) {
+        console.error(`Provider rejected the request: ${err.message}`);
+        throw new LlmRecipeError(
+          `The configured LLM rejected the request. Recipe search needs a model with strict json_schema structured outputs (see README). Provider said: ${err.message}`,
           500,
         );
       }
