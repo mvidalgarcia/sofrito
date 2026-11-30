@@ -20,6 +20,24 @@ const recipeFields = z.object({
 
 export const createSavedRecipeSchema = recipeFields.strict();
 
+/**
+ * Recipe shape the LLM must return. Built from the same field rules as saving,
+ * so any recipe returned by search can be saved as is.
+ */
+export const llmRecipeSchema = recipeFields.pick({
+  name: true,
+  ingredients: true,
+  steps: true,
+  servings: true,
+  prepTime: true,
+  cookTime: true,
+});
+
+/** Ingredient search returns an object at the root, as structured outputs require. */
+export const llmRecipeListSchema = z.object({
+  recipes: z.array(llmRecipeSchema),
+});
+
 export const updateSavedRecipeSchema = z
   .object(recipeFields.shape)
   .partial()

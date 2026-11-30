@@ -4,6 +4,10 @@ export const DEFAULT_SERVINGS = 4;
 export const SEARCH_DEFAULT_SERVINGS = 2;
 export const MIN_SERVINGS = 1;
 export const MAX_SERVINGS = 12;
+/** Recipe search request limits (name query and ingredient list). */
+export const MAX_QUERY_LENGTH = 200;
+export const MAX_INGREDIENTS = 30;
+export const MAX_INGREDIENT_LENGTH = 100;
 export const DEFAULT_MODEL = "openai/gpt-oss-120b";
 export const MAX_RETRIES = 3;
 export const NAME_SEARCH_MAX_TOKENS = 2048;
