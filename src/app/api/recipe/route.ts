@@ -1,23 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { NAME_SEARCH_MAX_TOKENS } from "@/lib/constants";
 import {
-  LANGUAGE_INSTRUCTION,
   errorResponseBody,
   generateRecipe,
+  recipeWritingRules,
   type RecipeLocale,
 } from "@/lib/llm-recipe";
 import { nameSearchRequestSchema, requestError } from "@/lib/recipe-request";
 
 function buildPrompt(locale: RecipeLocale, servings: number) {
-  return `You are an expert chef specializing in international cuisine.
-Give the recipe for the dish the user asks for. Scale all ingredient amounts for ${servings} servings.
+  return `You are an expert chef specializing in international cuisine, writing recipes for home cooks.
+Give the recipe for the dish the user asks for.
 
-Rules:
-- ${LANGUAGE_INSTRUCTION[locale]}
-- Each ingredient has an item name and an amount with its unit.
-- steps lists the steps in the order the cook does them.
-- servings is ${servings}.
-- prepTime and cookTime are short durations such as "15 min" or "1 h 30 min".`;
+${recipeWritingRules(locale, servings)}`;
 }
 
 export async function POST(request: NextRequest) {

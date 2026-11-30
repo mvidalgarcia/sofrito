@@ -1,26 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { INGREDIENT_SEARCH_MAX_TOKENS, MAX_RECIPES } from "@/lib/constants";
 import {
-  LANGUAGE_INSTRUCTION,
   errorResponseBody,
   generateRecipes,
+  recipeWritingRules,
   type RecipeLocale,
 } from "@/lib/llm-recipe";
 import { ingredientSearchRequestSchema, requestError } from "@/lib/recipe-request";
 
 function buildPrompt(locale: RecipeLocale, servings: number) {
-  return `You are an expert chef specializing in international cuisine.
-Suggest up to ${MAX_RECIPES} complete recipes based on the given ingredients. Scale all ingredient amounts for ${servings} servings.
-
-Rules:
-- ${LANGUAGE_INSTRUCTION[locale]}
+  return `You are an expert chef specializing in international cuisine, writing recipes for home cooks.
+Suggest up to ${MAX_RECIPES} complete recipes based on the given ingredients.
 - The provided ingredients are a starting point. Add any other ingredients needed to make great, authentic recipes.
 - You do NOT need to use all provided ingredients. Pick the best combination per recipe.
 - Return up to ${MAX_RECIPES} recipes in "recipes". If fewer make sense, return fewer.
-- Each ingredient has an item name and an amount with its unit.
-- steps lists the steps in the order the cook does them.
-- servings is ${servings}.
-- prepTime and cookTime are short durations such as "15 min" or "1 h 30 min".`;
+
+${recipeWritingRules(locale, servings)}`;
 }
 
 export async function POST(request: NextRequest) {

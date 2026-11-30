@@ -24,14 +24,29 @@ export const createSavedRecipeSchema = recipeFields.strict();
  * Recipe shape the LLM must return. Built from the same field rules as saving,
  * so any recipe returned by search can be saved as is.
  */
-export const llmRecipeSchema = recipeFields.pick({
-  name: true,
-  ingredients: true,
-  steps: true,
-  servings: true,
-  prepTime: true,
-  cookTime: true,
-});
+export const llmRecipeSchema = recipeFields
+  .pick({
+    name: true,
+    ingredients: true,
+    steps: true,
+    servings: true,
+    prepTime: true,
+    cookTime: true,
+  })
+  .extend({
+    // Descriptions only: they reach the model through the JSON Schema and
+    // repeat the prompt's key rules. Validation is unchanged.
+    ingredients: recipeFields.shape.ingredients.describe(
+      "Every ingredient the steps use, each with one measure: weighed solids in g or kg, counted items as a count only, spices and small amounts in spoon measures, liquids in ml or l.",
+    ),
+    steps: recipeFields.shape.steps.describe(
+      "Ordered steps. Every step with heat, time or a liquid states the time in minutes, the oven temperature in °C, and the liquid amount.",
+    ),
+    prepTime: recipeFields.shape.prepTime.describe("Total preparation time, e.g. 15 min"),
+    cookTime: recipeFields.shape.cookTime.describe(
+      "Total cooking time matching the step times, e.g. 1 h 30 min",
+    ),
+  });
 
 /** Ingredient search returns an object at the root, as structured outputs require. */
 export const llmRecipeListSchema = z.object({

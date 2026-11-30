@@ -4,9 +4,14 @@ import {
   isRejectedRequest,
   parseRecipeListReply,
   parseRecipeReply,
+  recipeWritingRules,
   toStrictJsonSchema,
 } from "@/lib/llm-recipe";
-import { createSavedRecipeSchema, llmRecipeListSchema } from "@/lib/recipe-validation";
+import {
+  createSavedRecipeSchema,
+  llmRecipeListSchema,
+  llmRecipeSchema,
+} from "@/lib/recipe-validation";
 
 const validRecipe = {
   name: "Mashed potatoes",
@@ -133,5 +138,38 @@ test.describe("provider rejections", () => {
     expect(
       isRejectedRequest(new OpenAI.InternalServerError(500, undefined, "boom", new Headers())),
     ).toBe(false);
+  });
+});
+
+test.describe("recipe writing rules", () => {
+  test("require times, oven temperatures, weights and liquid amounts", () => {
+    const rules = recipeWritingRules("en", 4);
+    expect(rules).toContain("scale every amount for 4 servings");
+    expect(rules).toMatch(/Cooking time in minutes/);
+    expect(rules).toMatch(/Oven: the temperature, and a preheating step/);
+    expect(rules).toMatch(/Ingredients you weigh .* have a weight in g or kg/);
+    expect(rules).toMatch(/Ingredients you count .* have just the count/);
+    expect(rules).toContain("one measure only");
+    expect(rules).toMatch(/Liquids: the amount added in that step/);
+    expect(rules).toMatch(/Spices and small amounts .* use spoon measures/);
+  });
+
+  test("use the locale's language and units", () => {
+    expect(recipeWritingRules("es", 2)).toContain("Spanish");
+    expect(recipeWritingRules("es", 2)).toContain("cucharada");
+    expect(recipeWritingRules("en", 2)).toContain("°F in parentheses");
+    expect(recipeWritingRules("en", 2)).toContain("Never use cups");
+  });
+
+  test("are repeated in the JSON Schema sent to the model", () => {
+    const properties = toStrictJsonSchema(llmRecipeSchema).properties as Record<
+      string,
+      { description?: string }
+    >;
+    expect(properties.steps.description).toMatch(
+      /time in minutes.*oven temperature.*liquid amount/,
+    );
+    expect(properties.ingredients.description).toMatch(/g or kg/);
+    expect(properties.cookTime.description).toMatch(/matching the step times/);
   });
 });

@@ -22,6 +22,45 @@ export const LANGUAGE_INSTRUCTION = {
 
 export type RecipeLocale = keyof typeof LANGUAGE_INSTRUCTION;
 
+const UNITS = {
+  es: 'Use metric units (g, kg, ml, l, cm) and °C. Spoon measures are cucharada and cucharadita. Write "al gusto" for to taste.',
+  en: "Use metric units (g, kg, ml, l, cm) and °C with °F in parentheses, e.g. 200 °C (400 °F). Spoon measures are tbsp and tsp. Never use cups, ounces, pounds or inches.",
+} as const;
+
+/**
+ * How ingredients and steps must be written, shared by both searches. A cook
+ * should be able to follow the recipe without guessing a time, a temperature
+ * or a quantity.
+ */
+export function recipeWritingRules(locale: RecipeLocale, servings: number): string {
+  return `Language: ${LANGUAGE_INSTRUCTION[locale]}
+Servings: scale every amount for ${servings} servings and set servings to ${servings}.
+Units: ${UNITS[locale]}
+
+Ingredients (required):
+- List every ingredient the steps use, including water, stock, oil and salt.
+- Give each ingredient one measure only. Never add a second one in parentheses, e.g. write "1" for an onion, not "1 (about 150 g)".
+- Ingredients you weigh (meat, fish, flour, rice, pasta, cheese, potatoes and other bulk vegetables) have a weight in g or kg, e.g. "500 g".
+- Ingredients you count (an onion, a carrot, a leek, garlic cloves, eggs, bay leaves) have just the count, e.g. "1", "2 cloves" or "1 leaf". Put the size in the item, e.g. "medium onion".
+- Spices and small amounts under about 15 g use spoon measures, e.g. "1 tsp" or "2 tbsp".
+- Liquids have a volume in ml or l, including the water for boiling or soaking. Small amounts such as oil or vinegar may use spoon measures.
+- "To taste" is allowed only for salt, pepper and garnishes.
+
+Steps (required). Every step that uses heat, time or a liquid states the numbers:
+- Cooking time in minutes, as a number or a range, e.g. "boil for 15 to 20 minutes". Never write only "until tender", "until done" or "until golden" without a time.
+- Oven: the temperature, and a preheating step before the oven is first used, e.g. "bake at 200 °C for 25 minutes".
+- Liquids: the amount added in that step, e.g. "cover with 1.5 l of cold water" or "add 250 ml of the stock". Never write only "add water" or "cover with water".
+- When a step uses only part of an ingredient, state how much, e.g. "add 30 g of the butter", not "half the butter".
+
+Steps (include where they apply):
+- Stovetop heat level: low, medium, medium-high or high.
+- Cut sizes, e.g. "3 cm chunks" or "thin 3 mm slices".
+- A doneness cue next to the time, e.g. "until a knife slides in easily".
+- Resting, soaking, marinating or chilling times.
+
+Times: prepTime and cookTime are totals as short durations such as "15 min" or "1 h 30 min", and must agree with the times in the steps.`;
+}
+
 /**
  * Keywords stripped from the JSON Schema sent to the provider. Strict mode only
  * needs the shape (types, required fields, no extra keys); limits like lengths
