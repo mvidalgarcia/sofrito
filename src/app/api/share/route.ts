@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getShareStore, toShareId } from "@/lib/share-store";
+import { getShareStore } from "@/lib/share-store";
 
 export async function POST(request: NextRequest) {
   const store = getShareStore();
@@ -8,8 +8,7 @@ export async function POST(request: NextRequest) {
   }
 
   const recipe = await request.json();
-  const id = toShareId(recipe.name);
-  await store.add(id, recipe);
+  const id = await store.create(recipe);
 
   return NextResponse.json({ id });
 }

@@ -1,15 +1,39 @@
 import "server-only";
 
+import { randomInt } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { cyrb53 } from "@/lib/id";
 import { isMemoryRepository } from "@/lib/repositories";
 
 const SHARE_TTL_SECONDS = 2592000;
 
+const SHARE_ID_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const SHARE_ID_LENGTH = 8;
+/** 62^8 ids make a collision very unlikely; retrying covers the rare one instead of overwriting. */
+const MAX_CREATE_ATTEMPTS = 3;
+
 interface ShareStore {
   get(id: string): Promise<unknown>;
-  /** Keeps the first recipe stored under an id. */
-  add(id: string, recipe: unknown): Promise<void>;
+  /** Stores the recipe under a new id and returns it. Each share is its own snapshot. */
+  create(recipe: unknown): Promise<string>;
+}
+
+/** Stores the recipe under the id unless it is taken; true when it was stored. */
+type AddIfFree = (id: string, recipe: unknown) => Promise<boolean>;
+
+function newShareId(): string {
+  let id = "";
+  for (let i = 0; i < SHARE_ID_LENGTH; i++) {
+    id += SHARE_ID_ALPHABET[randomInt(SHARE_ID_ALPHABET.length)];
+  }
+  return id;
+}
+
+async function createWith(addIfFree: AddIfFree, recipe: unknown): Promise<string> {
+  for (let attempt = 0; attempt < MAX_CREATE_ATTEMPTS; attempt++) {
+    const id = newShareId();
+    if (await addIfFree(id, recipe)) return id;
+  }
+  throw new Error("Could not find a free share id");
 }
 
 const globalMemory = globalThis as typeof globalThis & {
@@ -22,8 +46,12 @@ function memoryShareStore(): ShareStore {
     async get(id) {
       return shares.get(id) ?? null;
     },
-    async add(id, recipe) {
-      if (!shares.has(id)) shares.set(id, recipe);
+    create(recipe) {
+      return createWith(async (id, value) => {
+        if (shares.has(id)) return false;
+        shares.set(id, value);
+        return true;
+      }, recipe);
     },
   };
 }
@@ -35,8 +63,14 @@ function redisShareStore(url: string, token: string): ShareStore {
       const data = await redis.get(`share:${id}`);
       return typeof data === "string" ? JSON.parse(data) : data;
     },
-    async add(id, recipe) {
-      await redis.set(`share:${id}`, JSON.stringify(recipe), { ex: SHARE_TTL_SECONDS, nx: true });
+    create(recipe) {
+      return createWith(async (id, value) => {
+        const result = await redis.set(`share:${id}`, JSON.stringify(value), {
+          ex: SHARE_TTL_SECONDS,
+          nx: true,
+        });
+        return result === "OK";
+      }, recipe);
     },
   };
 }
@@ -48,8 +82,4 @@ export function getShareStore(): ShareStore | null {
   const url = process.env.KV_REST_API_URL;
   const token = process.env.KV_REST_API_TOKEN;
   return url && token ? redisShareStore(url, token) : null;
-}
-
-export function toShareId(name: string): string {
-  return cyrb53(name).slice(0, 6);
 }
