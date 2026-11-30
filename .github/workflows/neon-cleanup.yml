@@ -1,0 +1,22 @@
+# Deletes a PR's Neon preview branch when the PR is merged or closed. The
+# Vercel-managed Neon integration only deletes a preview branch once Vercel
+# deletes its last deployment, so without this, branches pile up until the
+# plan's branch limit blocks new preview deployments.
+name: Cleanup Neon preview branch
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          # The integration names preview branches after the git branch.
+          branch: preview/${{ github.head_ref }}
+          api_key: ${{ secrets.NEON_API_KEY }}
