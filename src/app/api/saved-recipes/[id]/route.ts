@@ -1,31 +1,11 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { getRecipeOwnerEmail } from "@/lib/recipe-owner";
+import { deletePhotoQuietly, getPhotoStorage } from "@/lib/photo-storage";
 import { getRecipeRepository } from "@/lib/repositories";
+import { authorizeRecipeRequest, type RecipeRouteContext } from "@/lib/recipe-route";
 import { updateSavedRecipeSchema } from "@/lib/recipe-validation";
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
-}
-
-const recipeIdSchema = z.string().uuid();
-
-async function getAuthorizedId(request: Request, context: RouteContext) {
-  const ownerEmail = await getRecipeOwnerEmail(request);
-  if (!ownerEmail) {
-    return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  }
-
-  const parsedId = recipeIdSchema.safeParse((await context.params).id);
-  if (!parsedId.success) {
-    return { response: NextResponse.json({ error: "Recipe not found" }, { status: 404 }) };
-  }
-
-  return { ownerEmail, id: parsedId.data };
-}
-
-export async function GET(request: Request, context: RouteContext) {
-  const authorization = await getAuthorizedId(request, context);
+export async function GET(request: Request, context: RecipeRouteContext) {
+  const authorization = await authorizeRecipeRequest(request, context);
   if ("response" in authorization) return authorization.response;
 
   try {
@@ -39,8 +19,8 @@ export async function GET(request: Request, context: RouteContext) {
   }
 }
 
-export async function PATCH(request: Request, context: RouteContext) {
-  const authorization = await getAuthorizedId(request, context);
+export async function PATCH(request: Request, context: RecipeRouteContext) {
+  const authorization = await authorizeRecipeRequest(request, context);
   if ("response" in authorization) return authorization.response;
 
   let body: unknown;
@@ -73,15 +53,20 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(request: Request, context: RouteContext) {
-  const authorization = await getAuthorizedId(request, context);
+export async function DELETE(request: Request, context: RecipeRouteContext) {
+  const authorization = await authorizeRecipeRequest(request, context);
   if ("response" in authorization) return authorization.response;
 
   try {
-    const deleted = await getRecipeRepository().delete(authorization.ownerEmail, authorization.id);
-    return deleted
-      ? new NextResponse(null, { status: 204 })
-      : NextResponse.json({ error: "Recipe not found" }, { status: 404 });
+    const repository = getRecipeRepository();
+    const recipe = await repository.getById(authorization.ownerEmail, authorization.id);
+    const deleted = await repository.delete(authorization.ownerEmail, authorization.id);
+    if (!deleted) return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
+
+    // The photo belongs to this recipe alone: shares and saved copies have their own files.
+    const storage = getPhotoStorage();
+    if (storage) await deletePhotoQuietly(storage, recipe?.imageUrl);
+    return new NextResponse(null, { status: 204 });
   } catch (error) {
     console.error("Failed to delete recipe:", error);
     return NextResponse.json({ error: "Failed to delete recipe" }, { status: 500 });

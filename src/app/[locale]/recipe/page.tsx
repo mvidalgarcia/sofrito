@@ -9,6 +9,7 @@ import { PencilLine, Trash2 } from "lucide-react";
 import { Recipe, RecipeStatus } from "@/lib/types";
 import { deleteSavedRecipe, getSavedRecipe, RecipeApiError } from "@/lib/recipe-api";
 import { RecipeDetail, recipeToolClasses } from "@/components/RecipeDetail";
+import { RecipePhotoEditor } from "@/components/RecipePhoto";
 import { AppShell, BackButton, PageHeader } from "@/components/PageHeader";
 import { RecipeLoadError, RecipeNotFound } from "@/components/RecipeStates";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -28,6 +29,7 @@ function RecipeContent() {
   const [deleteError, setDeleteError] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [photoPrompt, setPhotoPrompt] = useState(false);
 
   const handleDelete = async () => {
     if (!id) return;
@@ -54,6 +56,7 @@ function RecipeContent() {
     setLoading(true);
     setLoadError(false);
     setRecipe(null);
+    setPhotoPrompt(false);
 
     getSavedRecipe(id)
       .then((found) => {
@@ -89,6 +92,23 @@ function RecipeContent() {
         recipe={recipe}
         wide
         showSource
+        onSaved={(saved) => {
+          // Just cooked it: invite a photo of the dish, unless there already is one.
+          if (saved.status === "made" && !recipe.imageUrl) setPhotoPrompt(true);
+        }}
+        photo={
+          <RecipePhotoEditor
+            recipeId={recipe.id}
+            name={recipe.name}
+            imageUrl={recipe.imageUrl}
+            prompt={photoPrompt}
+            onDismissPrompt={() => setPhotoPrompt(false)}
+            onChange={(updated) => {
+              setRecipe(updated);
+              setPhotoPrompt(false);
+            }}
+          />
+        }
         tools={
           <>
             <ButtonLink

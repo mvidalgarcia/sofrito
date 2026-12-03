@@ -1,7 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { recipes, type RecipeRow } from "@/db/schema";
-import type { CreateSavedRecipe, RecipeStatus, SavedRecipe, UpdateSavedRecipe } from "@/lib/types";
+import type {
+  CreateSavedRecipe,
+  RecipeStatus,
+  RepositoryRecipeUpdate,
+  SavedRecipe,
+} from "@/lib/types";
 import type { RecipeRepository } from "./recipe-repository";
 
 function toSavedRecipe(row: RecipeRow): SavedRecipe {
@@ -19,6 +24,7 @@ function toSavedRecipe(row: RecipeRow): SavedRecipe {
     ...(row.searchQuery ? { searchQuery: row.searchQuery } : {}),
     ...(row.locale ? { locale: row.locale } : {}),
     ...(row.source ? { source: row.source } : {}),
+    ...(row.imageUrl ? { imageUrl: row.imageUrl } : {}),
   };
 }
 
@@ -54,7 +60,7 @@ export const drizzleRecipeRepository: RecipeRepository = {
     return row ? toSavedRecipe(row) : null;
   },
 
-  async update(ownerEmail, id, update: UpdateSavedRecipe) {
+  async update(ownerEmail, id, update: RepositoryRecipeUpdate) {
     const [updated] = await getDb()
       .update(recipes)
       .set({ ...update, updatedAt: new Date().toISOString() })

@@ -16,6 +16,8 @@ export interface Recipe {
   status?: RecipeStatus;
   locale?: string;
   source?: "llm" | "manual";
+  /** Photo of the cooked dish. Set only by the server, never taken from a client as is. */
+  imageUrl?: string;
 }
 
 export type RecipeStatus = "saved" | "made";
@@ -32,4 +34,7 @@ export type CreateSavedRecipe = Omit<Recipe, "id" | "status" | "createdAt"> & {
   status: RecipeStatus;
 };
 
-export type UpdateSavedRecipe = Partial<CreateSavedRecipe>;
+export type UpdateSavedRecipe = Partial<Omit<CreateSavedRecipe, "imageUrl">>;
+
+/** What the server may change: also the photo, which null removes. */
+export type RepositoryRecipeUpdate = UpdateSavedRecipe & { imageUrl?: string | null };

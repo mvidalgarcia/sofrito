@@ -117,5 +117,17 @@
   "keepRecipeButton": "Save to my recipes",
   "sharePreviewFallback": "A recipe shared from Sofrito.",
   "shareSource": "Shared from Sofrito.",
-  "shareServes": "serves {count}"
+  "shareServes": "serves {count}",
+  "recipePhotoAlt": "Photo of {name}",
+  "addDishPhoto": "Add a photo of your dish",
+  "addPhoto": "Add photo",
+  "replacePhoto": "Replace photo",
+  "removePhoto": "Remove photo",
+  "photoPromptTitle": "Cooked it?",
+  "photoPromptText": "Add a photo of how it turned out.",
+  "notNow": "Not now",
+  "photoUploading": "Uploading photo…",
+  "photoUploadError": "Could not upload the photo. Please try again.",
+  "photoDecodeError": "This image format isn’t supported here. Try a JPEG or PNG.",
+  "photoRemoveError": "Could not remove the photo. Please try again."
 }

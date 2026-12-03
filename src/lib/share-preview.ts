@@ -2,6 +2,7 @@ import "server-only";
 
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
+import { getPhotoStorage } from "@/lib/photo-storage";
 import { getShareStore } from "@/lib/share-store";
 import type { routing } from "@/routing";
 
@@ -11,6 +12,7 @@ const previewSchema = z.object({
   servings: z.number().int().positive().optional().catch(undefined),
   prepTime: z.string().trim().optional().catch(undefined),
   cookTime: z.string().trim().optional().catch(undefined),
+  imageUrl: z.string().optional().catch(undefined),
 });
 
 export type SharePreview = z.infer<typeof previewSchema>;
@@ -20,7 +22,10 @@ export async function getSharePreview(id: string | null | undefined): Promise<Sh
   if (!id) return null;
   try {
     const result = previewSchema.safeParse(await getShareStore()?.get(id));
-    return result.success ? result.data : null;
+    if (!result.success) return null;
+    // Only ever fetch photos from our own store, whatever the stored share says.
+    const { imageUrl, ...preview } = result.data;
+    return imageUrl && getPhotoStorage()?.owns(imageUrl) ? { ...preview, imageUrl } : preview;
   } catch (e) {
     console.error("Share preview failed:", e);
     return null;

@@ -13,5 +13,6 @@ export function toShareableRecipe(recipe: ShareableRecipe): ShareableRecipe {
     ...(recipe.searchQuery ? { searchQuery: recipe.searchQuery } : {}),
     ...(recipe.locale ? { locale: recipe.locale } : {}),
     ...(recipe.source ? { source: recipe.source } : {}),
+    ...(recipe.imageUrl ? { imageUrl: recipe.imageUrl } : {}),
   };
 }

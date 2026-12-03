@@ -19,6 +19,8 @@ export const recipes = pgTable(
     locale: text("locale"),
     source: recipeSourceEnum("source"),
     status: recipeStatusEnum("status").notNull().default("saved"),
+    /** Public Blob URL of the photo of the cooked dish. Each recipe owns its own file. */
+    imageUrl: text("image_url"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .notNull()
       .defaultNow(),
