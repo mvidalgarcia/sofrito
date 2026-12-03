@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { copyPhotoQuietly } from "@/lib/photo-storage";
 import { getRecipeOwnerEmail } from "@/lib/recipe-owner";
 import { getRecipeRepository } from "@/lib/repositories";
 import { createSavedRecipeSchema } from "@/lib/recipe-validation";
@@ -46,9 +47,16 @@ export async function POST(request: Request) {
     );
   }
 
+  const { imageUrl: sourceImageUrl, ...fields } = parsed.data;
   try {
-    const recipe = await getRecipeRepository().create(ownerEmail, parsed.data);
-    return NextResponse.json(recipe, { status: 201 });
+    const repository = getRecipeRepository();
+    const recipe = await repository.create(ownerEmail, fields);
+    // Saving someone's shared recipe keeps their photo, as a copy this recipe owns.
+    const imageUrl = await copyPhotoQuietly(sourceImageUrl, `recipes/${recipe.id}/photo.jpg`);
+    const withPhoto = imageUrl
+      ? await repository.update(ownerEmail, recipe.id, { imageUrl })
+      : null;
+    return NextResponse.json(withPhoto ?? recipe, { status: 201 });
   } catch (error) {
     console.error("Failed to save recipe:", error);
     return NextResponse.json({ error: "Failed to save recipe" }, { status: 500 });

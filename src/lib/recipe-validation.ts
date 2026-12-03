@@ -18,7 +18,15 @@ const recipeFields = z.object({
   status: z.enum(["saved", "made"]),
 });
 
-export const createSavedRecipeSchema = recipeFields.strict();
+export const createSavedRecipeSchema = recipeFields
+  .extend({
+    /**
+     * A photo to copy into the new recipe, e.g. from a shared recipe. Only photos in our own
+     * store are copied; the recipe gets its own file, never this URL.
+     */
+    imageUrl: z.string().trim().max(2048).optional(),
+  })
+  .strict();
 
 /**
  * Recipe shape the LLM must return. Built from the same field rules as saving,

@@ -22,3 +22,10 @@ export const DEFAULT_LLM_BASE_URL = "https://api.groq.com/openai/v1";
 export const COPY_FEEDBACK_DURATION_MS = 2000;
 export const DEFAULT_TIMEZONE = "Europe/Madrid";
 export const MAX_RECIPES = 3;
+/** Recipe photos: resized in the browser to this longest side and JPEG quality before upload. */
+export const PHOTO_MAX_SIDE = 1600;
+export const PHOTO_JPEG_QUALITY = 0.8;
+/** Upload limit for one photo after resizing; well under Vercel's 4.5 MB request body limit. */
+export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
+/** Shares, and the photo copies made for them, expire after this many days. */
+export const SHARE_TTL_DAYS = 30;

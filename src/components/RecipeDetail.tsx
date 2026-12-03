@@ -8,6 +8,7 @@ import { COPY_FEEDBACK_DURATION_MS } from "@/lib/constants";
 import { scaleIngredientAmount } from "@/lib/scale-ingredient";
 import { toShareableRecipe } from "@/lib/recipe-share";
 import { ActionButtons } from "./ActionButtons";
+import { RecipePhotoImage } from "./RecipePhoto";
 import { useEffect, useMemo, useState } from "react";
 import { SourceBadge, StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -61,6 +62,8 @@ interface RecipeDetailProps {
   headingLevel?: "h1" | "h2";
   /** Replaces the Save / Mark as made buttons (e.g. for signed-out visitors). */
   actions?: ReactNode;
+  /** Replaces the read-only photo of the dish (e.g. with the owner's photo editor). */
+  photo?: ReactNode;
 }
 
 export function RecipeDetail({
@@ -75,6 +78,7 @@ export function RecipeDetail({
   wide = false,
   headingLevel: Heading = "h1",
   actions,
+  photo,
 }: RecipeDetailProps) {
   const t = useTranslations();
   const [copied, setCopied] = useState(false);
@@ -128,16 +132,32 @@ export function RecipeDetail({
 
   const hasTools = showShareButton || Boolean(tools);
   const hasBadges = Boolean(status) || (showSource && recipe.source);
+  const photoContent =
+    photo !== undefined ? (
+      photo
+    ) : recipe.imageUrl ? (
+      <RecipePhotoImage url={recipe.imageUrl} name={recipe.name} />
+    ) : null;
+  // On full recipe pages the photo joins the head: under the buttons on phones, and in a column
+  // beside the title on desktop, where most photos (portrait, 3:4) match the head's height.
+  const photoInHead = wide && Boolean(photoContent);
+
+  let headLayout =
+    "[grid-template-areas:'badges_tools'_'title_title'_'meta_meta'_'actions_actions']";
+  if (photoInHead) {
+    // The tools move up beside the badges, as on phones, so Save and Mark as made keep one line
+    // in the narrower column. The last row takes any height the photo adds, so the title block
+    // keeps its spacing.
+    headLayout =
+      "[grid-template-areas:'badges_tools'_'title_title'_'meta_meta'_'actions_actions'_'photo_photo'] lg:grid-cols-[minmax(0,1fr)_auto_360px] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:gap-y-4 lg:[grid-template-areas:'badges_tools_photo'_'title_title_photo'_'meta_meta_photo'_'actions_actions_photo'_'._._photo']";
+  } else if (wide) {
+    headLayout +=
+      " lg:gap-y-4 lg:[grid-template-areas:'badges_badges'_'title_title'_'meta_meta'_'actions_tools']";
+  }
 
   return (
     <article className="flex flex-col gap-8">
-      <div
-        className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 [grid-template-areas:'badges_tools'_'title_title'_'meta_meta'_'actions_actions'] ${
-          wide
-            ? "lg:gap-y-4 lg:[grid-template-areas:'badges_badges'_'title_title'_'meta_meta'_'actions_tools']"
-            : ""
-        }`}
-      >
+      <div className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 ${headLayout}`}>
         <div className="flex flex-wrap items-center gap-2 [grid-area:badges]">
           {eyebrow ? (
             <p className="text-label text-ink-muted font-semibold tracking-[0.08em] uppercase">
@@ -155,7 +175,7 @@ export function RecipeDetail({
         {hasTools ? (
           <div
             className={`-my-2.5 -mr-2.5 flex items-center gap-1 self-center [grid-area:tools] ${
-              wide ? "lg:my-0 lg:-mr-4" : ""
+              wide ? (photoInHead ? "lg:-mr-4" : "lg:my-0 lg:-mr-4") : ""
             }`}
           >
             {showShareButton ? (
@@ -207,9 +227,14 @@ export function RecipeDetail({
             />
           </div>
         )}
+        {photoInHead ? (
+          <div className="pt-3 [grid-area:photo] lg:pt-0 lg:pl-6">{photoContent}</div>
+        ) : null}
       </div>
 
       {notice}
+
+      {photoInHead ? null : photoContent}
 
       <div
         className={`flex flex-col gap-8 ${

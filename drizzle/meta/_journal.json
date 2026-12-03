@@ -8,6 +8,13 @@
       "when": 1784224498862,
       "tag": "0000_crazy_doctor_faustus",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796336379801,
+      "tag": "0001_flawless_bastion",
+      "breakpoints": true
     }
   ]
 }

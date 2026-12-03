@@ -2,9 +2,10 @@ import "server-only";
 
 import { randomInt } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { SHARE_TTL_DAYS } from "@/lib/constants";
 import { isMemoryRepository } from "@/lib/repositories";
 
-const SHARE_TTL_SECONDS = 2592000;
+const SHARE_TTL_SECONDS = SHARE_TTL_DAYS * 24 * 60 * 60;
 
 const SHARE_ID_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const SHARE_ID_LENGTH = 8;

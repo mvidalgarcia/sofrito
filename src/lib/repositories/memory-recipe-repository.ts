@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { CreateSavedRecipe, RecipeStatus, SavedRecipe, UpdateSavedRecipe } from "@/lib/types";
+import type {
+  CreateSavedRecipe,
+  RecipeStatus,
+  RepositoryRecipeUpdate,
+  SavedRecipe,
+} from "@/lib/types";
 import type { RecipeRepository } from "./recipe-repository";
 
 const globalMemory = globalThis as typeof globalThis & {
@@ -38,7 +43,7 @@ export const memoryRecipeRepository: RecipeRepository = {
     return recipes.get(key(ownerEmail, id)) ?? null;
   },
 
-  async update(ownerEmail, id, update: UpdateSavedRecipe) {
+  async update(ownerEmail, id, { imageUrl, ...update }: RepositoryRecipeUpdate) {
     const entryKey = key(ownerEmail, id);
     const existing = recipes.get(entryKey);
     if (!existing) return null;
@@ -50,6 +55,9 @@ export const memoryRecipeRepository: RecipeRepository = {
       createdAt: existing.createdAt,
       updatedAt: new Date().toISOString(),
     };
+    // Like the database column: null clears the photo, undefined leaves it.
+    if (imageUrl === null) delete updated.imageUrl;
+    else if (imageUrl !== undefined) updated.imageUrl = imageUrl;
     recipes.set(entryKey, updated);
     return updated;
   },

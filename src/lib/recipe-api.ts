@@ -37,6 +37,8 @@ function toCreateRecipe(recipe: Omit<Recipe, "id">, status: RecipeStatus): Creat
     ...(recipe.searchQuery ? { searchQuery: recipe.searchQuery } : {}),
     ...(recipe.locale ? { locale: recipe.locale } : {}),
     ...(recipe.source ? { source: recipe.source } : {}),
+    // A shared recipe's photo; the server copies it, the new recipe never points at this file.
+    ...(recipe.imageUrl ? { imageUrl: recipe.imageUrl } : {}),
   };
 }
 
@@ -76,4 +78,19 @@ export async function deleteSavedRecipe(id: string): Promise<void> {
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new RecipeApiError(body?.error ?? "Failed to delete recipe", response.status);
   }
+}
+
+/** Adds or replaces the recipe's photo. `photo` is the resized JPEG from resizePhoto. */
+export function uploadRecipePhoto(id: string, photo: Blob): Promise<SavedRecipe> {
+  return requestJson<SavedRecipe>(`/api/saved-recipes/${encodeURIComponent(id)}/photo`, {
+    method: "PUT",
+    headers: { "Content-Type": "image/jpeg" },
+    body: photo,
+  });
+}
+
+export function deleteRecipePhoto(id: string): Promise<SavedRecipe> {
+  return requestJson<SavedRecipe>(`/api/saved-recipes/${encodeURIComponent(id)}/photo`, {
+    method: "DELETE",
+  });
 }

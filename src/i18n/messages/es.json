@@ -117,5 +117,17 @@
   "keepRecipeButton": "Guardar en mis recetas",
   "sharePreviewFallback": "Una receta compartida desde Sofrito.",
   "shareSource": "Compartida desde Sofrito.",
-  "shareServes": "para {count}"
+  "shareServes": "para {count}",
+  "recipePhotoAlt": "Foto de {name}",
+  "addDishPhoto": "Añade una foto de tu plato",
+  "addPhoto": "Añadir foto",
+  "replacePhoto": "Cambiar foto",
+  "removePhoto": "Quitar foto",
+  "photoPromptTitle": "¿Ya la has cocinado?",
+  "photoPromptText": "Añade una foto de cómo te ha quedado.",
+  "notNow": "Ahora no",
+  "photoUploading": "Subiendo foto…",
+  "photoUploadError": "No se pudo subir la foto. Inténtalo de nuevo.",
+  "photoDecodeError": "Este formato de imagen no es compatible. Prueba con un JPEG o PNG.",
+  "photoRemoveError": "No se pudo quitar la foto. Inténtalo de nuevo."
 }
