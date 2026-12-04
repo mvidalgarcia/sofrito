@@ -29,6 +29,14 @@ export const createSavedRecipeSchema = recipeFields
   .strict();
 
 /**
+ * A recipe to share. Anyone can share, so only these fields reach the store; any others (an id,
+ * a status) are dropped. `imageUrl` is a photo to copy, as when saving.
+ */
+export const shareRecipeSchema = recipeFields
+  .omit({ status: true })
+  .extend({ imageUrl: createSavedRecipeSchema.shape.imageUrl });
+
+/**
  * Recipe shape the LLM must return. Built from the same field rules as saving,
  * so any recipe returned by search can be saved as is.
  */

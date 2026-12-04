@@ -55,4 +55,23 @@ test.describe("Share API", () => {
     expect(await readShare(request, newId)).toEqual(edited);
     expect(await readShare(request, oldId)).toEqual(recipe);
   });
+
+  test("rejects anything that isn't a recipe", async ({ request }) => {
+    const bodies = [null, "a string", [], { ...recipe, servings: "four" }, { name: "Only a name" }];
+    for (const data of bodies) {
+      const response = await request.post("/api/share", { data: JSON.stringify(data) });
+      expect(response.status(), JSON.stringify(data)).toBe(400);
+    }
+    const notJson = await request.post("/api/share", {
+      data: "{not json",
+      headers: { "content-type": "application/json" },
+    });
+    expect(notJson.status()).toBe(400);
+  });
+
+  test("stores only the recipe fields", async ({ request }) => {
+    const id = await share(request, { ...recipe, id: "abc", status: "made", extra: "<script>" });
+
+    expect(await readShare(request, id)).toEqual(recipe);
+  });
 });
