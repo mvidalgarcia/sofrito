@@ -31,12 +31,13 @@ export async function PUT(request: Request, context: RecipeRouteContext) {
   }
 
   const { ownerEmail, id } = authorization;
+  const repository = getRecipeRepository();
+  let imageUrl: string | undefined;
   try {
-    const repository = getRecipeRepository();
     const recipe = await repository.getById(ownerEmail, id);
     if (!recipe) return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
 
-    const imageUrl = await storage.put(`recipes/${id}/photo.jpg`, bytes);
+    imageUrl = await storage.put(`recipes/${id}/photo.jpg`, bytes);
     const updated = await repository.update(ownerEmail, id, { imageUrl });
     if (!updated) {
       await deletePhotoQuietly(storage, imageUrl);
@@ -47,7 +48,23 @@ export async function PUT(request: Request, context: RecipeRouteContext) {
     return NextResponse.json(updated);
   } catch (error) {
     console.error("Failed to save photo:", error);
+    if (imageUrl) await dropUnattachedPhoto(ownerEmail, id, imageUrl);
     return NextResponse.json({ error: "Failed to save photo" }, { status: 500 });
+  }
+}
+
+/**
+ * After a failed update the write may still have landed, so the new file goes only once the
+ * recipe is seen not to use it. If even that read fails, the file stays: an orphan costs only
+ * storage, a deleted photo the recipe points at is a broken image.
+ */
+async function dropUnattachedPhoto(ownerEmail: string, id: string, imageUrl: string) {
+  try {
+    const recipe = await getRecipeRepository().getById(ownerEmail, id);
+    const storage = getPhotoStorage();
+    if (storage && recipe?.imageUrl !== imageUrl) await deletePhotoQuietly(storage, imageUrl);
+  } catch (error) {
+    console.error("Failed to check the photo after a failed save:", error);
   }
 }
 
@@ -62,6 +79,8 @@ export async function DELETE(request: Request, context: RecipeRouteContext) {
     if (!recipe) return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
 
     const updated = await repository.update(ownerEmail, id, { imageUrl: null });
+    // Deleted meanwhile; deleting the recipe already took its photo with it.
+    if (!updated) return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
     const storage = getPhotoStorage();
     if (storage) await deletePhotoQuietly(storage, recipe.imageUrl);
     return NextResponse.json(updated);
