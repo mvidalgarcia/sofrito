@@ -73,8 +73,29 @@ export async function GET(request: NextRequest) {
   const heading = recipe?.name ?? t("sharePreviewFallback");
   const times = recipe ? await getPreviewTimes(recipe, locale) : [];
   const photo = await loadPhoto(recipe?.imageUrl, request.nextUrl.origin);
+  // Shares expire, and a missing one may only be a passing store error: don't cache for long.
+  const cacheControl = recipe ? "public, max-age=3600, s-maxage=86400" : "public, max-age=60";
+  const card = (photo: string | null) => renderCard({ heading, times, photo, cacheControl });
 
-  const card = new ImageResponse(
+  if (!photo) return card(null);
+  try {
+    return await toJpeg(card(photo));
+  } catch (e) {
+    // A photo that passed the checks but doesn't decode must not cost the share its preview.
+    console.error("Share preview photo card failed:", e);
+    return card(null);
+  }
+}
+
+interface CardContent {
+  heading: string;
+  times: string[];
+  photo: string | null;
+  cacheControl: string;
+}
+
+async function renderCard({ heading, times, photo, cacheControl }: CardContent) {
+  return new ImageResponse(
     <div
       style={{
         width: "100%",
@@ -132,14 +153,14 @@ export async function GET(request: NextRequest) {
       width: WIDTH,
       height: HEIGHT,
       fonts: [{ name: "Fraunces", data: await font, weight: 600, style: "normal" }],
-      headers: {
-        // Shares expire, and a missing one may only be a passing store error: don't cache for long.
-        "Cache-Control": recipe ? "public, max-age=3600, s-maxage=86400" : "public, max-age=60",
-      },
+      headers: { "Cache-Control": cacheControl },
     },
   );
-  if (!photo) return card;
+}
 
+/** Re-encodes a rendered card as JPEG; throws if the card can't be drawn. */
+async function toJpeg(rendering: Promise<ImageResponse>): Promise<Response> {
+  const card = await rendering;
   const jpeg = await sharp(Buffer.from(await card.arrayBuffer()))
     .jpeg({ quality: PHOTO_CARD_JPEG_QUALITY, mozjpeg: true })
     .toBuffer();

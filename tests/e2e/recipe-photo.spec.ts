@@ -321,4 +321,14 @@ test.describe("Link preview with a photo", () => {
     const preview = await card(request, id);
     expect([preview.contentType, preview.format]).toEqual(["image/png", "png"]);
   });
+
+  test("falls back to the text card when the photo doesn't decode", async ({ request }) => {
+    const recipe = await createRecipe(request);
+    // Starts like a JPEG, so the upload accepts it, but the rest is garbage.
+    const broken = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(512, 7)]);
+    const withPhoto = await uploadPhoto(request, recipe.id, broken);
+
+    const preview = await card(request, await share(request, withPhoto));
+    expect([preview.contentType, preview.format]).toEqual(["image/png", "png"]);
+  });
 });
