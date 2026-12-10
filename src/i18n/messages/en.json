@@ -111,6 +111,7 @@
   "filterLabel": "Show",
   "loadingRecipe": "Loading recipe…",
   "recipeLoadErrorTitle": "Something went wrong",
+  "searchRateLimited": "You’ve run a lot of searches in a row. Wait a few minutes, or sign in to keep searching without a limit.",
   "searchErrorTitle": "We couldn’t write a recipe",
   "notFoundText": "The link may be old, or the recipe was deleted.",
   "addIngredientShort": "Add",

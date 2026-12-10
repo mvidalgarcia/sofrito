@@ -9,6 +9,7 @@ import { generateId } from "@/lib/id";
 import { createSavedRecipe, deleteSavedRecipe } from "@/lib/recipe-api";
 import { GeneratedNote, RecipeDetail } from "@/components/RecipeDetail";
 import { BackButton } from "@/components/PageHeader";
+import { KeepRecipe, useSignIn } from "@/components/GuestPrompts";
 import { Button, linkClasses } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { FieldError, Input, Label } from "@/components/ui/Field";
@@ -95,6 +96,7 @@ export function IngredientSearch({ onViewChange }: { onViewChange?: (view: View)
   const [servings, setServings] = useState(SEARCH_DEFAULT_SERVINGS);
   const [meal, setMeal] = useState<Meal>("dinner");
   const [missing, setMissing] = useState(false);
+  const { signedIn, signedOut, signInHref } = useSignIn();
 
   useEffect(() => {
     onViewChange?.(view);
@@ -143,6 +145,7 @@ export function IngredientSearch({ onViewChange }: { onViewChange?: (view: View)
         body: JSON.stringify({ ingredients: list, locale, servings }),
       });
 
+      if (res.status === 429) throw new Error(t("searchRateLimited"));
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || t("apiNotConfigured"));
@@ -193,6 +196,9 @@ export function IngredientSearch({ onViewChange }: { onViewChange?: (view: View)
           showShareButton={false}
           savedRecipe={savedRecipes[recipe.id]}
           onSaved={(saved) => setSaved(recipe.id, saved)}
+          // Saving needs an account; signed-out visitors are invited to sign in.
+          actions={signedIn ? undefined : null}
+          notice={signedOut ? <KeepRecipe signInHref={signInHref} /> : undefined}
         />
       </div>
     );
@@ -244,11 +250,13 @@ export function IngredientSearch({ onViewChange }: { onViewChange?: (view: View)
                 <h2 className="font-display text-card-title text-balance">{r.name}</h2>
                 <RecipeMeta servings={r.servings} prepTime={r.prepTime} cookTime={r.cookTime} />
               </button>
-              <SaveToggle
-                recipe={r}
-                saved={savedRecipes[r.id]}
-                onChange={(saved) => setSaved(r.id, saved)}
-              />
+              {signedIn ? (
+                <SaveToggle
+                  recipe={r}
+                  saved={savedRecipes[r.id]}
+                  onChange={(saved) => setSaved(r.id, saved)}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

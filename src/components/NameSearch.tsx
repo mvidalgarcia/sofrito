@@ -7,6 +7,7 @@ import { Recipe } from "@/lib/types";
 import { SEARCH_DEFAULT_SERVINGS } from "@/lib/constants";
 import { generateId } from "@/lib/id";
 import { GeneratedNote, RecipeDetail } from "@/components/RecipeDetail";
+import { KeepRecipe, useSignIn } from "@/components/GuestPrompts";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Label } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -22,6 +23,7 @@ export function NameSearch() {
   const [error, setError] = useState("");
   const [servings, setServings] = useState(SEARCH_DEFAULT_SERVINGS);
   const [searched, setSearched] = useState({ dish: "", servings: SEARCH_DEFAULT_SERVINGS });
+  const { signedIn, signedOut, signInHref } = useSignIn();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +42,7 @@ export function NameSearch() {
         body: JSON.stringify({ query: searchQuery, locale, servings }),
       });
 
+      if (res.status === 429) throw new Error(t("searchRateLimited"));
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || t("apiNotConfigured"));
@@ -92,7 +95,14 @@ export function NameSearch() {
       {recipe && !loading ? (
         <div className="border-line flex flex-col gap-6 border-t pt-8">
           <GeneratedNote>{t("generatedNote")}</GeneratedNote>
-          <RecipeDetail recipe={recipe} headingLevel="h2" />
+          {/* Saving and sharing need an account; signed-out visitors are invited to sign in. */}
+          <RecipeDetail
+            recipe={recipe}
+            headingLevel="h2"
+            showShareButton={signedIn}
+            actions={signedIn ? undefined : null}
+            notice={signedOut ? <KeepRecipe signInHref={signInHref} /> : undefined}
+          />
         </div>
       ) : null}
     </div>

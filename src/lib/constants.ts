@@ -8,6 +8,9 @@ export const MAX_SERVINGS = 12;
 export const MAX_QUERY_LENGTH = 200;
 export const MAX_INGREDIENTS = 30;
 export const MAX_INGREDIENT_LENGTH = 100;
+/** Searches a signed-out visitor may run per IP in the window; signed-in users aren't limited. */
+export const ANONYMOUS_SEARCH_LIMIT = 10;
+export const ANONYMOUS_SEARCH_WINDOW_MINUTES = 10;
 export const DEFAULT_MODEL = "openai/gpt-oss-120b";
 export const MAX_RETRIES = 3;
 /**

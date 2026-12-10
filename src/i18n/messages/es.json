@@ -111,6 +111,7 @@
   "filterLabel": "Mostrar",
   "loadingRecipe": "Cargando receta…",
   "recipeLoadErrorTitle": "Algo ha fallado",
+  "searchRateLimited": "Has hecho muchas búsquedas seguidas. Espera unos minutos o inicia sesión para seguir buscando sin límite.",
   "searchErrorTitle": "No pudimos escribir la receta",
   "notFoundText": "Puede que el enlace sea antiguo o que la receta se haya eliminado.",
   "addIngredientShort": "Añadir",

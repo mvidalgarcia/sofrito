@@ -16,15 +16,20 @@ function extractLocale(parts: string[]): Locale {
 
 /** Only for signed-out visitors: signed-in users are sent home. */
 const GUEST_ONLY_PATHS = new Set(["login"]);
-/** Open to everyone, signed in or not: shared recipe links. */
+/** Open to everyone, signed in or not: shared recipe links. The home search is open too. */
 const OPEN_PATHS = new Set(["share"]);
 
 function isGuestOnly(path: string): boolean {
   return GUEST_ONLY_PATHS.has(path);
 }
 
-function isOpen(path: string): boolean {
-  return OPEN_PATHS.has(path);
+/** The home page, where the recipe search lives: `/`, `/es` or `/en`. */
+function isHome(parts: string[]): boolean {
+  return parts.length === 0 || (parts.length === 1 && routing.locales.includes(parts[0] as Locale));
+}
+
+function isOpen(parts: string[], path: string): boolean {
+  return isHome(parts) || OPEN_PATHS.has(path);
 }
 
 function redirectToLogin(baseUrl: string, callbackPath: string, locale: Locale): Response {
@@ -45,7 +50,7 @@ export default auth((req) => {
 
   const page = parts[parts.length - 1];
 
-  if (!req.auth && !isGuestOnly(page) && !isOpen(page)) {
+  if (!req.auth && !isGuestOnly(page) && !isOpen(parts, page)) {
     // Keep the query string (e.g. share ?id=...) so deep links survive the login redirect
     return redirectToLogin(req.url, req.nextUrl.pathname + req.nextUrl.search, locale);
   }
