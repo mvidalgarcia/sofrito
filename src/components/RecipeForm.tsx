@@ -134,6 +134,12 @@ export function RecipeForm({
         }}
         onAdd={() => setSteps([...steps, ""])}
         onRemove={(i) => setSteps(steps.filter((_, idx) => idx !== i))}
+        onMove={(from, to) => {
+          const updated = [...steps];
+          const [moved] = updated.splice(from, 1);
+          updated.splice(to, 0, moved);
+          setSteps(updated);
+        }}
         submitted={submitted}
       />
 
