@@ -7,6 +7,7 @@ import {
   type RecipeLocale,
 } from "@/lib/llm-recipe";
 import { nameSearchRequestSchema, requestError } from "@/lib/recipe-request";
+import { limitAnonymousSearch } from "@/lib/search-rate-limit";
 
 function buildPrompt(locale: RecipeLocale, servings: number) {
   return `You are an expert chef specializing in international cuisine, writing recipes for home cooks.
@@ -16,6 +17,9 @@ ${recipeWritingRules(locale, servings)}`;
 }
 
 export async function POST(request: NextRequest) {
+  const limited = await limitAnonymousSearch(request);
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   const input = nameSearchRequestSchema.safeParse(body ?? {});
   if (!input.success) {

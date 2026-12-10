@@ -6,6 +6,7 @@ import { BookOpen, PencilLine } from "lucide-react";
 import { NameSearch } from "@/components/NameSearch";
 import { IngredientSearch } from "@/components/IngredientSearch";
 import { AppShell, PageHeader } from "@/components/PageHeader";
+import { SignInButton, useSignIn } from "@/components/GuestPrompts";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 
@@ -19,9 +20,12 @@ export default function Home() {
   const [mode, setMode] = useState<SearchMode>("name");
   const [ingredientView, setIngredientView] = useState<"form" | "results" | "recipe">("form");
   const showIntro = mode === "name" || ingredientView === "form";
+  const { signedOut, signInHref } = useSignIn();
 
   return (
-    <AppShell header={<PageHeader />}>
+    <AppShell
+      header={<PageHeader guest={signedOut ? <SignInButton href={signInHref} /> : undefined} />}
+    >
       {showIntro ? (
         <>
           <div className="flex flex-col gap-3 pt-2">

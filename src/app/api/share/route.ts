@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SHARE_TTL_DAYS } from "@/lib/constants";
 import { copyPhotoQuietly } from "@/lib/photo-storage";
+import { getRecipeOwnerEmail } from "@/lib/recipe-owner";
 import { shareRecipeSchema } from "@/lib/recipe-validation";
 import { getShareStore } from "@/lib/share-store";
 
 export async function POST(request: NextRequest) {
+  // Anyone can open a share, but only signed-in users can create one.
+  if (!(await getRecipeOwnerEmail(request))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const store = getShareStore();
   if (!store) {
     return NextResponse.json({ error: "KV not configured" }, { status: 500 });
