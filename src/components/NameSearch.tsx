@@ -101,7 +101,7 @@ export function NameSearch() {
             headingLevel="h2"
             showShareButton={signedIn}
             actions={signedIn ? undefined : null}
-            notice={signedOut ? <KeepRecipe signInHref={signInHref} /> : undefined}
+            notice={signedOut ? <KeepRecipe signInHref={signInHref} recipe={recipe} /> : undefined}
           />
         </div>
       ) : null}
