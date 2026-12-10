@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Bookmark, LogIn } from "lucide-react";
+import { stashPendingRecipe } from "@/lib/pending-recipe";
+import type { Recipe } from "@/lib/types";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 
@@ -33,8 +35,13 @@ export function SignInButton({ href }: { href: string }) {
   );
 }
 
-/** Shown to signed-out visitors in place of the save buttons. */
-export function KeepRecipe({ signInHref }: { signInHref: string }) {
+/**
+ * Shown to signed-out visitors in place of the save buttons. When the recipe
+ * only lives in client state (a guest search result), pass it so it is stashed
+ * before signing in and restored on the home page afterwards. Shared recipes
+ * need no stash: signing in brings the visitor back to the share link.
+ */
+export function KeepRecipe({ signInHref, recipe }: { signInHref: string; recipe?: Recipe }) {
   const t = useTranslations();
   return (
     <section
@@ -47,7 +54,14 @@ export function KeepRecipe({ signInHref }: { signInHref: string }) {
         </h2>
         <p className="text-ink-muted text-[15px] leading-[22px]">{t("keepRecipeText")}</p>
       </div>
-      <ButtonLink href={signInHref} variant="primary" className="shrink-0">
+      <ButtonLink
+        href={signInHref}
+        variant="primary"
+        className="shrink-0"
+        onClick={() => {
+          if (recipe) stashPendingRecipe(recipe);
+        }}
+      >
         <Icon icon={Bookmark} />
         {t("keepRecipeButton")}
       </ButtonLink>

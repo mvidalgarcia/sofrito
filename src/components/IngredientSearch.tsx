@@ -198,7 +198,7 @@ export function IngredientSearch({ onViewChange }: { onViewChange?: (view: View)
           onSaved={(saved) => setSaved(recipe.id, saved)}
           // Saving needs an account; signed-out visitors are invited to sign in.
           actions={signedIn ? undefined : null}
-          notice={signedOut ? <KeepRecipe signInHref={signInHref} /> : undefined}
+          notice={signedOut ? <KeepRecipe signInHref={signInHref} recipe={recipe} /> : undefined}
         />
       </div>
     );

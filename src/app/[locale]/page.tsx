@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { BookOpen, PencilLine } from "lucide-react";
+import { generateId } from "@/lib/id";
+import { takePendingRecipe } from "@/lib/pending-recipe";
+import type { Recipe } from "@/lib/types";
 import { NameSearch } from "@/components/NameSearch";
 import { IngredientSearch } from "@/components/IngredientSearch";
-import { AppShell, PageHeader } from "@/components/PageHeader";
+import { AppShell, BackButton, PageHeader } from "@/components/PageHeader";
 import { SignInButton, useSignIn } from "@/components/GuestPrompts";
-import { ButtonLink } from "@/components/ui/Button";
+import { GeneratedNote, RecipeDetail } from "@/components/RecipeDetail";
+import { ButtonLink, linkClasses } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 
 type SearchMode = "name" | "ingredients";
@@ -17,10 +21,29 @@ const segmentClasses =
 
 export default function Home() {
   const t = useTranslations();
+  const locale = useLocale();
   const [mode, setMode] = useState<SearchMode>("name");
   const [ingredientView, setIngredientView] = useState<"form" | "results" | "recipe">("form");
-  const showIntro = mode === "name" || ingredientView === "form";
-  const { signedOut, signInHref } = useSignIn();
+  const [pendingRecipe, setPendingRecipe] = useState<Recipe | null>(null);
+  const restoredPending = useRef(false);
+  const showIntro = !pendingRecipe && (mode === "name" || ingredientView === "form");
+  const { signedIn, signedOut, signInHref } = useSignIn();
+
+  // A guest who tapped "Keep this recipe" stashed their result before signing
+  // in; bring it back once, now that saving is possible. Signed-out visitors
+  // keep the stash until it expires, in case they sign in after all.
+  useEffect(() => {
+    if (!signedIn || restoredPending.current) return;
+    restoredPending.current = true;
+    const pending = takePendingRecipe();
+    if (pending) {
+      setPendingRecipe({
+        ...pending,
+        id: generateId(pending.name),
+        locale: pending.locale ?? locale,
+      });
+    }
+  }, [signedIn, locale]);
 
   return (
     <AppShell
@@ -62,7 +85,26 @@ export default function Home() {
         </>
       ) : null}
 
-      {mode === "name" ? <NameSearch /> : <IngredientSearch onViewChange={setIngredientView} />}
+      {pendingRecipe ? (
+        <div className="flex flex-col gap-6">
+          <div className="-ml-3 flex items-center gap-1">
+            <BackButton onClick={() => setPendingRecipe(null)} />
+            <button
+              type="button"
+              onClick={() => setPendingRecipe(null)}
+              className={`${linkClasses} cursor-pointer`}
+            >
+              {t("notNow")}
+            </button>
+          </div>
+          <GeneratedNote>{t("generatedNote")}</GeneratedNote>
+          <RecipeDetail recipe={pendingRecipe} />
+        </div>
+      ) : mode === "name" ? (
+        <NameSearch />
+      ) : (
+        <IngredientSearch onViewChange={setIngredientView} />
+      )}
 
       {showIntro ? (
         <div className="border-line mt-auto flex justify-between gap-2 border-t pt-3">

@@ -106,4 +106,89 @@ test.describe("Home search (signed out)", () => {
 
     await expect(page.getByText("You’ve run a lot of searches in a row.")).toBeVisible();
   });
+
+  test("keeps the recipe across sign-in so it can be saved without searching again", async ({
+    page,
+  }) => {
+    await page.route(/\/api\/recipe$/, (route) => route.fulfill({ json: recipe }));
+    await page.goto("/en");
+
+    await page.getByLabel("Dish").fill("tortilla");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByRole("heading", { name: recipe.name })).toBeVisible();
+
+    await page.getByRole("link", { name: "Save to my recipes" }).click();
+    await expect(page).toHaveURL(/\/en\/login\?callbackUrl=/);
+    const stashed = await page.evaluate(() =>
+      window.sessionStorage.getItem("sofrito:pending-recipe"),
+    );
+    expect(stashed).toContain(recipe.name);
+
+    // Signing in lands back home; the stashed recipe is restored there.
+    await page.route(/\/api\/auth\/session/, (route) =>
+      route.fulfill({
+        json: {
+          user: { name: "Marco", email: "marco@sofrito.test" },
+          expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        },
+      }),
+    );
+    await page.route(/\/api\/saved-recipes$/, (route) =>
+      route.fulfill({
+        json: {
+          ...recipe,
+          id: "saved-1",
+          status: "saved",
+          locale: "en",
+          source: "llm",
+          searchQuery: "tortilla",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      }),
+    );
+    await page.goto("/en");
+
+    await expect(page.getByRole("heading", { name: recipe.name })).toBeVisible();
+    await expect(page.getByLabel("Dish")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => window.sessionStorage.getItem("sofrito:pending-recipe")),
+    ).toBeNull();
+
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+  });
+
+  test("ignores and clears a corrupt or expired stashed recipe", async ({ page }) => {
+    await page.route(/\/api\/auth\/session/, (route) =>
+      route.fulfill({
+        json: {
+          user: { name: "Marco", email: "marco@sofrito.test" },
+          expires: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        },
+      }),
+    );
+    await page.goto("/en");
+
+    for (const value of [
+      "not json",
+      JSON.stringify({
+        version: 1,
+        savedAt: Date.now() - 2 * 60 * 60 * 1000,
+        recipe: { ...recipe, locale: "en", source: "llm" },
+      }),
+    ]) {
+      await page.evaluate(
+        (pending) => window.sessionStorage.setItem("sofrito:pending-recipe", pending),
+        value,
+      );
+      await page.reload();
+
+      await expect(page.getByLabel("Dish")).toBeVisible();
+      await expect(page.getByRole("heading", { name: recipe.name })).toHaveCount(0);
+      expect(
+        await page.evaluate(() => window.sessionStorage.getItem("sofrito:pending-recipe")),
+      ).toBeNull();
+    }
+  });
 });
