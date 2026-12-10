@@ -96,6 +96,7 @@
   "removeStepRow": "Quitar paso {n}",
   "moveStepUp": "Subir paso {n}",
   "moveStepDown": "Bajar paso {n}",
+  "dragStep": "Arrastrar para reordenar el paso {n}",
   "createRecipe": "Crear receta",
   "cancel": "Cancelar",
   "recipeCount": "{count, plural, one {# receta} other {# recetas}}",
