@@ -62,6 +62,14 @@ test("signed-out visitors can't create a share", async ({ request }) => {
   expect(response.status()).toBe(401);
 });
 
+test("the server renders the signed-out header, with no menu flashing first", async ({
+  request,
+}) => {
+  const html = await (await request.get("/en")).text();
+  expect(html).toContain("Sign in");
+  expect(html).not.toContain('aria-label="Menu"');
+});
+
 test.describe("Home search (signed out)", () => {
   // The app's service worker would fetch the API itself, bypassing page.route.
   test.use({ serviceWorkers: "block" });
